@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Telvax — cabeçalho do site</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="background: #0E0F11; color: #EDEBE4; font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif; border-bottom: 1px solid #3A3D43"><div class="hd" style="box-sizing: border-box; max-width: 1384px; margin: 0 auto; padding: 14px clamp(20px, 5cqw, 72px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px">
+<a href="Site-Home.dc.html" aria-label="Telvax, página inicial" style="display: inline-flex; align-items: center; gap: 12px; min-height: 48px; color: #EDEBE4; text-decoration: none"><svg aria-hidden="true" viewBox="-12 -7 58 36" style="width: 46px; height: 29px; flex-shrink: 0"><path d="M-5-5.5H-10.5V27.5H-5M39-5.5H44.5V27.5H39" fill="none" stroke="#EDEBE4" stroke-width="3"></path><path d="M0 0h10v10H0zM12 0h10v10H12zM24 0h10v10H24zM12 12h10v10H12z" fill="#D7FF3F"></path></svg><span style="font-size: 32px; font-weight: 700; letter-spacing: -0.055em; line-height: 1">telvax</span></a>
+<nav class="nav" aria-label="Principal" style="flex: 1 1 auto; display: flex; justify-content: flex-end; gap: 28px; overflow-x: auto; scrollbar-width: none"><a class="nl" href="Site-Linguagem.dc.html" aria-current="{{ cur.linguagem }}" style="display: inline-flex; align-items: center; min-height: 48px; font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap; color: {{ col.linguagem }}">Linguagem</a><a class="nl" href="Site-Benchmarks.dc.html" aria-current="{{ cur.benchmarks }}" style="display: inline-flex; align-items: center; min-height: 48px; font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap; color: {{ col.benchmarks }}">Benchmarks</a><a class="nl" href="Site-Docs.dc.html" aria-current="{{ cur.docs }}" style="display: inline-flex; align-items: center; min-height: 48px; font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap; color: {{ col.docs }}">Docs</a><a class="nl" href="Site-Projeto.dc.html" aria-current="{{ cur.projeto }}" style="display: inline-flex; align-items: center; min-height: 48px; font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap; color: {{ col.projeto }}">Projeto</a><a class="nl" href="https://github.com/telvax/telvax" style="display: inline-flex; align-items: center; min-height: 48px; font-size: 17px; font-weight: 500; text-decoration: none; color: #EDEBE4">GitHub</a></nav>
+<a class="bv" href="Site-Baixar.dc.html" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; background: #D7FF3F; color: #0E0F11; font-size: 17px; font-weight: 700; text-decoration: none">Baixar</a>
+</div></header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active": {"editor": "enum", "options": ["", "linguagem", "benchmarks", "docs", "projeto"], "default": ""}, "$preview": {"width": 1280, "height": 77}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? '';
+const col = {}, cur = {};
+for (const k of ['linguagem', 'benchmarks', 'docs', 'projeto']) { col[k] = k === a ? '#D7FF3F' : '#EDEBE4'; cur[k] = k === a ? 'page' : 'false'; }
+return { col, cur };
+}
+}
+</script>
+</body>
+</html>

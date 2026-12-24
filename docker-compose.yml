@@ -1,0 +1,22 @@
+services:
+  site:
+    build: .
+    image: telvax-site:latest
+    container_name: telvax-site
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SITE_PORT:-3100}:3000"
+    environment:
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      REFRESH_MS: ${REFRESH_MS:-60000}
+      REFRESH_SECRET: ${REFRESH_SECRET:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      BENCH_REPO_DIR: /bench
+    volumes:
+      - ./data:/app/data
+      - ${BENCH_REPO_DIR_HOST:-$HOME/telvax-benchmarks}:/bench:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

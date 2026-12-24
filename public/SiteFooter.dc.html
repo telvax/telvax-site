@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Telvax — rodapé do site</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<footer style="background: #0E0F11; color: #EDEBE4; font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif">
+<sc-if value="{{ showCta }}" hint-placeholder-val="{{ true }}"><div class="lt" style="background: #D7FF3F; color: #0E0F11; padding: clamp(48px, 6cqw, 80px) clamp(20px, 5cqw, 72px)"><div style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px; align-items: center"><div style="margin: 0; font-size: clamp(34px, 4.4cqw, 60px); font-weight: 700; line-height: 1; letter-spacing: -0.035em; text-wrap: balance">Instale com um comando.</div><div style="display: flex; flex-direction: column; gap: 14px; min-width: 0"><div style="display: flex; align-items: stretch; background: #0E0F11; border: 1px solid #3A3D43; color: #EDEBE4"><code tabindex="0" style="flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 17px 20px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #6B6E68 transparent; white-space: nowrap; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 15px; line-height: 1.4">curl -fsSL https://raw.githubusercontent.com/telvax/telvax/main/scripts/install.sh | sh</code><button type="button" class="bv" onClick="{{ copyCurl }}" aria-label="Copiar o comando de instalação" style="flex: 0 0 auto; min-width: 104px; min-height: 52px; padding: 0 20px; border: 0; background: #D7FF3F; color: #0E0F11; font-weight: 700; font-size: 16px"><span aria-live="polite">{{ copyLabel }}</span></button></div><a href="Site-Baixar.dc.html" style="align-self: flex-start; padding: 8px 0; color: #0E0F11; font-size: 17px; font-weight: 700">Windows, Docker e outras formas</a></div></div></div></sc-if>
+<div style="padding: 56px clamp(20px, 5cqw, 72px) 40px; border-top: 1px solid #3A3D43"><div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 36px 24px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 6px; font-size: 17px; font-weight: 700">Começar</h2><a class="nl" href="Site-Baixar.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Baixar</a><a class="nl" href="Site-Linguagem.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Linguagem</a><a class="nl" href="Site-Docs.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Docs</a></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 6px; font-size: 17px; font-weight: 700">Evidência</h2><a class="nl" href="Site-Benchmarks.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Benchmarks</a><a class="nl" href="https://github.com/telvax/telvax/blob/main/docs/design/status.md" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Status</a><a class="nl" href="https://github.com/telvax/telvax/blob/main/CHANGELOG.md" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Changelog</a></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 6px; font-size: 17px; font-weight: 700">Comunidade</h2><a class="nl" href="https://github.com/telvax/telvax" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">GitHub</a><a class="nl" href="https://github.com/telvax/telvax/discussions" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Discussions</a><a class="nl" href="https://github.com/telvax/rfcs" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">RFCs</a></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0 0 6px; font-size: 17px; font-weight: 700">Projeto</h2><a class="nl" href="Site-Projeto.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Propósito</a><a class="nl" href="https://github.com/telvax/telvax/blob/main/CONTRIBUTING.md" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Contribuir</a><a class="nl" href="https://github.com/telvax/telvax/blob/main/SECURITY.md" style="display: inline-flex; align-items: center; min-height: 36px; color: #C9C8C1; font-size: 16px; text-decoration: none">Segurança</a></div>
+</div><div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" viewBox="-12 -7 58 36" style="width: 46px; height: 29px; flex-shrink: 0"><path d="M-5-5.5H-10.5V27.5H-5M39-5.5H44.5V27.5H39" fill="none" stroke="#EDEBE4" stroke-width="3"></path><path d="M0 0h10v10H0zM12 0h10v10H12zM24 0h10v10H24zM12 12h10v10H12z" fill="#D7FF3F"></path></svg><span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em">Se compila, serve.</span></div><span style="font-size: 15px; color: #C9C8C1">Código aberto sob MIT ou Apache 2.0, à sua escolha.</span></div></div></div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showCta": {"editor": "boolean", "default": true}, "$preview": {"width": 1280, "height": 588}}'>
+class Component extends DCLogic {
+copy(id, text) {
+const done = (ok) => { this.setState({ copied: id, copyOk: ok }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ copied: '' }), 2000); };
+try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+}
+componentWillUnmount() { clearTimeout(this.t); }
+label(id) { return this.state.copied === id ? (this.state.copyOk ? 'Copiado' : 'Selecione o texto') : 'Copiar'; }
+constructor(props) { super(props); this.state = { copied: '', copyOk: true }; }
+renderVals() {
+return { showCta: this.props.showCta ?? true, copyLabel: this.label('curl'), copyCurl: () => this.copy('curl', 'curl -fsSL https://raw.githubusercontent.com/telvax/telvax/main/scripts/install.sh | sh') };
+}
+}
+</script>
+</body>
+</html>

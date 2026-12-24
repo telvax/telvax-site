@@ -1,0 +1,149 @@
+# Telvax — estado do projeto e proposta (handoff para agentes)
+
+Atualizado em 2026-12-24. Este arquivo existe no Mac (`~/TELVAX-STATE.md`), no Servidor
+(`~/TELVAX-STATE.md`) e no repo `telvax/telvax-site` (`STATE.md`).
+
+## 1. O que é a Telvax (proposta)
+
+**"Se compila, serve." / "If it compiles, it fits."**
+
+Telvax é uma linguagem tipada e compilada **para dados, ML e IA**. Lê como Python (indentação, sem
+chaves nem ponto e vírgula), mas o **shape do tensor, a coluna da tabela e o corpo JSON da
+requisição fazem parte dos tipos**: o compilador confere o programa antes do primeiro lote rodar,
+e `@endpoint` gera rotas HTTP validadas a partir da assinatura da função.
+
+Frases de apoio (voz do brand book): *Erro é valor. Shape é tipo. Sem glue code. Tipado até o tensor.*
+Tom: frases curtas com ponto final, afirma sem prometer, vocabulário da linguagem primeiro
+(shape, tipo, Result, endpoint), humor seco de quemdebugou em produção.
+
+Pilares de produto divulgados no site:
+- Tabelas Arrow tipadas (`Table[Sale]`), `read_csv`, Parquet, SQL, `telvax schema dados.csv`.
+- Tensores com dimensões no tipo (`Tensor[f32, 2, 3]`), dimensões simbólicas `[N]`.
+- `std.ml` (features, métricas, floresta, logistic SGD), `std.onnx` (inferência em lote, handoff zero-copy),
+  `std.text`, `std.image`, `std.time`.
+- `@endpoint` → validação de JSON, 400 antes da função, binário único com `telvax build --serve`.
+- `Result` / `?` / `match` / `Option` / `T?` para erros explícitos em pipelines.
+- `x |> f(a)` para pipelines na ordem em que acontecem.
+- `test_` embutido na linguagem, fixtures, tabela de casos, mocks e cobertura (`--fail-under`).
+
+### Identidade visual (brand book obrigatório)
+Fonte: zip `~/Downloads/Telvax — Branding Visual Completo-project.zip` no Mac.
+- Paleta: **Volt `#D7FF3F`** (acento único), **Carbono `#0E0F11`** (fundo), **Osso `#EDEBE4`**
+  (texto), Grafite `#1B1D21` (superfícies), Aço `#3A3D43` (bordas), Névoa `#9A9C96` (legendas).
+- Tipografia: **Space Grotesk** Bold (títulos, tracking -0.03 a -0.055em) + **JetBrains Mono**
+  (código, labels caixa-alta, `.tvx`, palavras-chave em Volt). Cantos retos, sem rounded.
+- Símbolo: **tensor 2×3 com 4 células acesas formando o "T" entre colchetes**
+  (`Tensor[f32, 2, 3]`). Nome sempre minúsculo `telvax`; assinatura `.tvx` sobre Volt em Carbono.
+- SVG do símbolo e arquivos originais em `~/telvax-site-src/src/components/Logo.tsx` (versão antiga,
+  não usada) e `~/telvax-site-src/pages/*.dc.html` + `public/SiteHeader.dc.html` (versão vigente).
+
+## 2. Sites e repositórios
+
+### Site público (VPS / Tailscale Funnel)
+- **URL pública:** https://instance-20260824-0846.tail8cdf27.ts.net/
+- **Repo:** `telvax/telvax-site` (commit atual `341637ab`, branch `main`)
+- **Código em execução no Servidor:** `~/telvax-site-src`
+- **Processo:** `node server.mjs` em `127.0.0.1:3100` (porta 3000 está ocupada pelo container `homepage`);
+  logs em `~/telvax-site.log`. `Tailscale Funnel --bg 3100` expõe HTTPS público.
+- **Stack:** Node 18+ puro, sem dependências npm. Páginas `.dc.html` do brand book em `pages/`,
+  componentes `SiteHeader.dc.html` / `SiteFooter.dc.html` e `_runtime/` em `public/`.
+- **Rotas:** `/` (Site-Home), `/linguagem`, `/benchmarks`, `/docs`, `/projeto`, `/baixar`, `/celular`.
+- **Endpoints dinâmicos:** `/health`, `/api/status` (branches `main`/`pre-release`/`develop`, releases,
+  issues, RFCs, docsIndex), `/api/benchmarks`, `/api/docs`, `/api/refresh`, `/api/webhook`, `/api/stream`.
+- **Auto-atualização:** cache em memória + `data/cache.json` com TTL 60s; fontes: GitHub API + checkout
+  local `~/telvax-benchmarks/results/aggregated/summary.json` (montado read-only no Docker Compose).
+- **O site Next.js anterior foi EXCLUÍDO** (processo, diretório e histórico do repo substituídos).
+
+### Repos relacionados
+| Repo | Estado / papel |
+| --- | --- |
+| `telvax/telvax` | `origin/develop` ≈ `94d3c4f`; branch local `feat/distribution-layers` em `~/telvax-src` (NÃO mexer: outra sessão ativa trabalha em `site/` e docs auto-sync no mesmo checkout). Nosso trabalho isolado no worktree `~/telvax-perf`, branch `perf/beat-baselines`, **PR #695** aberto contra `develop`. |
+| `telvax-site` | site estático+dinâmico descrito acima. |
+| `telvax/telvax-benchmarks` | `main` `c585777`; resultados reais em `~/telvax-benchmarks/results/aggregated/summary.json` (pipeline de fraude, 5 linguagens, commit Telvax `9657cf4`). |
+| `telvax/rfcs`, `docs-pt-br`, `docs-es`, `docs-zh-cn` | RFCs e traduções separadas. |
+
+## 3. Estado das issues de performance (#681–#684) e PR #695
+
+Todos os números abaixo foram **medidos de verdade** em 2026-12-24 na VM Oracle Ampere arm64,
+2 núcleos, 11 GB (mediana de 5 após 1 descartada, processo completo incluído), no worktree
+`~/telvax-perf` com `CARGO_TARGET_DIR=/home/ubuntu/telvax-src/target`.
+
+| Issue | Antes | Melhor medido | Baseline | Status honesto |
+| --- | ---: | ---: | ---: | --- |
+| **#683 floresta** | 0,206 s (7,9% pior que sklearn 0,191 s, README dizia "even") | **0,046 s** | sklearn 0,175 s | ✅ **fechada** — 3,8× mais rápido; README `benchmarks/ports/README.md` corrigido |
+| **#681 média 1M** | 222,5 ms | **72,3 ms** | pandas 78,5 ms | ✅ meta batida (1,09×) |
+| **#681 média 100k** | 41,9 ms | **26,5 ms** | pandas 19,0 ms | ⚠️ issue aberta: piso de ~14,3 ms de startup do binário (`telvax run` trivial) + ~12 ms decode impedem superar o parser C do pandas sem reformular o startup do CLI |
+| **#682 describe 1M** | 1747,3 ms (1,5× pior) | **1127,2 ms** | pandas 1177,8 ms (nativo AOT 1027,8 ms) | ⚠️ aberta: saiu de derrota para empate técnico / vitória estreita (2–7% conforme rodada, carga de fundo `llama-server`), margem ≥5% instável |
+| **#684 inferência ONNX** | 0,453 s (3,5% pior) | **0,446 s** | Python 0,439 s (faixa 0,439–0,496 s) | ⚠️ aberta: empate técnico na régua de 5%; total 0,696 s × 1,919 s (2,76×), 25/25 previsões idênticas |
+
+Corretude verificada: meios idênticos a 4 casas decimais no `kaggle` (`84825.9841`,
+`84941.9542`); `CHECK describe: all four agree ((4, 'ea8ad9bacbb1'))` (JSON byte-idêntico nos 4
+lados); 25/25 previsões e 4 métricas idênticas no `fruit`.
+
+### Mudanças no PR #695 (`perf/beat-baselines`)
+- `runtime/src/value.rs` + `runtime/src/table.rs`: `TableVal` lazy para CSV (`csv_source` +
+  `OnceLock<Result<RecordBatch, String>>` + cache por coluna); `field_column` resolve metadados
+  dos campos declarados sem materializar o batch; `read_csv_column` usa `mmap` (`CsvMap`),
+  `memchr3` SIMD e 2 threads para colunas `f64` grandes, com fallback integral ao leitor Arrow
+  para aspas, tipos não suportados ou linhas irregulares.
+- `runtime/src/native_table.rs` + `runtime/src/std_impl.rs`: `frame_summary` e
+  `std.frame.to_json` passam a usar `summarize`/`frame_to_json` streaming com typed hash sets.
+- `runtime/src/table.rs` (`reduce_scalar`) e `runtime/src/tensor.rs` (`reduce_sum_mean`):
+  reduções sem `cast`/`Vec` desnecessários, preservando `pairwise_sum` (RFC 0050).
+- `runtime/src/onnx.rs`: `with_intra_threads(available_parallelism())` (testar 1 thread piorou).
+- `runtime/Cargo.toml`: `memchr = "2"`, `libc = "0.2"`.
+- READMEs de `benchmarks/kaggle`, `benchmarks/tables`, `benchmarks/ports` e
+  `benchmarks/fruit-classification/BENCHMARK.md` atualizados com números reais e derrotas.
+
+### Arquivos úteis no Servidor
+- `~/perf`*: `perf-all.sh` (bateria completa), `perf-final2.txt` (última bateria consistente),
+  `perf-forest.py` (harness isolado floresta × sklearn), `perf-results*.txt`, `perf-build*.log`.
+- Scripts de patch aplicados: `patch_perf.py`, `patch_fastcsv*.py`, `patch_csvcol*.py`,
+  `patch_lazy.py`, `patch_readcol.py`, `patch_memchr.py`, `patch_mmap_par.py`,
+  `patch_describe.py` (revertido), `fix_lazy*.py`, `fix_fieldcol.py`, `patch_onnx.py`,
+  `update_docs*.py`, `update_site.py`, `rewrite_copy.py`, `comment-68*.md`, `perf-pr-body.md`.
+- **Atenção de disco:** `/` tinha 100% cheio durante o trabalho; `target/debug` (41 GB) e `~/k-bench`
+  (13 GB) pertencem a trabalho anterior/outro agente — não apagar sem checar. Liberamos espaço
+  removendo apenas `target/tmp` e staticlib antiga. Verificar `df -h /` antes de builds grandes.
+- **Atenção de CPU:** `llama-server` de outra sessão consome ~38% de CPU; isso adiciona ruído às
+  medições de margens pequenas (<5%). Sempre medir mediana de 5 e repetir em regime limpo.
+
+## 4. Copy das páginas (última rodada)
+
+Todas as páginas e o rodapé foram reescritos para **promover dados, ML e IA** e convidar a testar,
+sem alterar layout, bindings `{{ }}`, código, comandos nem números medidos:
+- `/`: lead "dados, ML e IA… antes do primeiro lote rodar"; tensor interativo, playground
+  `@endpoint` ("um serviço de ML sem camada de cola"), painel de benchmarks com derrotas e
+  comandos em termos de ingestão/features/treino/inferência/ONNX.
+- `/linguagem`: "Lê como Python. Confere dados, shapes e rotas antes de rodar", temas reescritos.
+- `/benchmarks`: "Dados, modelos e serviços: números com o método junto", "não acredite na nossa
+  máquina: rode na sua", rótulo 1M corrigido para mesma VM arm64 com leitura lazy, `1.177,8 ms`.
+- `/docs`: "O que você quer construir com dados, modelos ou IA?", busca guiada e 17 descrições
+  do catálogo reescritas.
+- `/projeto`: "O erro certo, antes do lote errado", placeholders `[E-MAIL...]`, `[DOWNLOADS...]`,
+  `[COMO...]`, `[MARCO...]` removidos por texto honesto apontando GitHub/Discussions/RFCs.
+- `/baixar`: "Baixe e rode seu primeiro pipeline de dados em um minuto", convite a trocar `print`
+  por `read_csv` + SQL.
+- Rodapé: "Instale com um comando. Rode um pipeline de dados em um minuto."
+
+Validação: zero erros de console no navegador nas 6 páginas; mesmos controles interativos.
+
+## 5. Regras e próximos passos
+
+**Regras do usuário (importante):**
+1. **Todo trabalho pesado roda no Servidor** (`ssh Servidor`); o Mac é máquina de usuário final.
+2. **Nunca inventar números de benchmark** — só métricas medidas, com máquina/método/derrotas.
+3. **Sem atribuição de IA** em commits, PRs, issues ou arquivos do repo (sem `Co-Authored-By`,
+   sem "generated with"). Ver ~/.claude/projects/-Users-ntsation/memory/no-ai-attribution.md.
+4. Não tocar em mudanças não commitadas/branch de outra sessão ativa em `~/telvax-src`; usar
+   worktree isolado (`~/telvax-perf` ou novo) e `CARGO_TARGET_DIR` compartilhado.
+5. Site novo em VPS, não GitHub Pages; hospedagem atual via Tailscale Funnel até o usuário
+   fornecer domínio/VPS definitivo (aí trocar por Caddy/nginx + TLS e webhooks do GitHub).
+
+**Próximos passos recomendados:**
+- Revisar/mergear PR #695 em `telvax/telvax` (`develop`); rodar suíte completa de testes do
+  workspace (`cargo test --workspace`) antes do merge (feito só `cargo check --workspace`).
+- #681 100k: reduzir startup do CLI (~14 ms) ou aceitar a limitação documentada; #682 e #684:
+  repetir medições em regime sem `llama-server` para confirmar margem ≥5% ou ajustar critério.
+- Quando o usuário der domínio/VPS final: configurar Caddy + TLS, webhook HMAC em
+  `/api/webhook` e cron chamando `scripts/refresh.sh` após rodadas de benchmark.

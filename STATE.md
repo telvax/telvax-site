@@ -14,7 +14,7 @@ e `@endpoint` gera rotas HTTP validadas a partir da assinatura da função.
 
 Frases de apoio (voz do brand book): *Erro é valor. Shape é tipo. Sem glue code. Tipado até o tensor.*
 Tom: frases curtas com ponto final, afirma sem prometer, vocabulário da linguagem primeiro
-(shape, tipo, Result, endpoint), humor seco de quemdebugou em produção.
+(shape, tipo, Result, endpoint), humor seco de quem debugou em produção.
 
 Pilares de produto divulgados no site:
 - Tabelas Arrow tipadas (`Table[Sale]`), `read_csv`, Parquet, SQL, `telvax schema dados.csv`.

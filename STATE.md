@@ -57,7 +57,7 @@ Fonte: zip `~/Downloads/Telvax — Branding Visual Completo-project.zip` no Mac.
 ### Repos relacionados
 | Repo | Estado / papel |
 | --- | --- |
-| `telvax/telvax` | `origin/develop` ≈ `94d3c4f`; branch local `feat/distribution-layers` em `~/telvax-src` (NÃO mexer: outra sessão ativa trabalha em `site/` e docs auto-sync no mesmo checkout). Nosso trabalho isolado no worktree `~/telvax-perf`, branch `perf/beat-baselines`, **PR #695** aberto contra `develop`. |
+| `telvax/telvax` | `origin/develop` ≈ `6f1f92c` (distribuição, docs/traduções e automação já mergeadas; ver §6). O worktree `~/telvax-perf`, branch `perf/beat-baselines`, **PR #695** é de outra sessão ativa — não mexer. |
 | `telvax-site` | site estático+dinâmico descrito acima. |
 | `telvax/telvax-benchmarks` | `main` `c585777`; resultados reais em `~/telvax-benchmarks/results/aggregated/summary.json` (pipeline de fraude, 5 linguagens, commit Telvax `9657cf4`). |
 | `telvax/rfcs`, `docs-pt-br`, `docs-es`, `docs-zh-cn` | RFCs e traduções separadas. |
@@ -147,3 +147,47 @@ Validação: zero erros de console no navegador nas 6 páginas; mesmos controles
   repetir medições em regime sem `llama-server` para confirmar margem ≥5% ou ajustar critério.
 - Quando o usuário der domínio/VPS final: configurar Caddy + TLS, webhook HMAC em
   `/api/webhook` e cron chamando `scripts/refresh.sh` após rodadas de benchmark.
+
+## 6. Distribuição, documentação e automação (fechado em 24/12)
+
+### 6.1 Quatro camadas de distribuição — PR #680 (`3f4ad01`), PR #685 (`94d3c4f`)
+- **Camada 1 — instalador universal:** `scripts/install.sh` / `install.ps1` continuam a porta de entrada; `TELVAX_METHOD=apt|dnf|pacman|brew|scoop|winget` delega ao gerenciador nativo; instalam `telvaxup` quando presente no archive. `scripts/release-paths.sh` inclui os scripts novos.
+- **Camada 2 — gerenciadores nativos:** Homebrew/WinGet/Scoop já gerados por `scripts/package-manifests.py`. Novo `scripts/package-linux.py` gera `.deb`, `.rpm`, `.pkg.tar.zst`, `PKGBUILD` e metadados APT/DNF/Arch (GPG opcional via `PACKAGES_GPG_KEY`), com `scripts/apt-setup.sh`, `scripts/dnf-setup.sh`, `scripts/test-package-linux.py`. Repo `telvax/packages` criado com Pages em `gh-pages` (`https://telvax.github.io/packages/`); `release.yml` publica nele quando `PACKAGES_TOKEN` estiver definido. Alpine `.apk` não gerado.
+- **Camada 3 — `telvaxup`:** novo crate `tools/telvaxup` (`install`, `use`, `list`, `uninstall`, `active`, `current`, `shims`, `self`), instala em `~/.telvaxup/versions/<version>/bin` com shims em `~/.telvaxup/shims`, verifica SHA-256 e suporta pré-releases (`1.1.0-rc.2`). One-liners `scripts/install-telvaxup.sh` / `.ps1`; `release.yml` publica `telvaxup-<target>` e inclui o binário nos archives. 33 testes.
+- **Camada 4 — CLI:** `telvax new/init/add/publish` delegam ao `tvpm`; `telvax upgrade` usa `telvaxup` (fallback `self update`); `telvax env` expõe `list|use|install|uninstall|active`; `telvax doctor` abre com `Telvax Environment Diagnostics` (`[OK]`/`[WARN]`, `Environment is ready.`) e mantém `Details`.
+- Correções colaterais no mesmo PR: `docs/guide/tour.md` (3 exemplos lazy com anotação, exigidos por `cli/tests/docs.rs`), `docs/reference/cli.md` (sinopse + seções `infer`, `chat`, `finetune`, `eval`), `runtime/` (lints `dead_code`/`private_interfaces` do nightly), `scripts/test-package-linux.py` (compatibility com `rpm -Kv` sem linha MD5).
+
+### 6.2 Docs e traduções completas em todos os repos
+- `telvax/telvax` (`develop`): `README.md`, `packaging/README.md`, `docs/guide/install.md`, `docs/reference/cli.md`, `docs/guide/tour.md`, `site/README.md`, `tools/telvaxup/README.md`.
+- `telvax/website`: `index.html` (PR #4, `fcea235`) — `telvaxup`, `TELVAX_METHOD`, canais nativos, `telvax doctor`.
+- `telvax/docs-pt-br` PR #25 (`8d4e380`), `telvax/docs-es` PR #25 (`990835c`), `telvax/docs-zh-cn` PR #27 (`dc7a5c3`): `docs/guide/install.md` novo + `cli.md`, `tour.md`, `site/index.mdx`, `README.md` e guias sincronizados com `94d3c4f`; `docs/guide/compatibility.md` e `deploy.md` criados onde faltavam.
+- `site/scripts/convert.mjs` inclui `docs/guide/install.md` em `localePages`; `site/scripts/locales.mjs` tem textos `pending` e `autoTranslated`. Build no Servidor com as 3 traduções: **69 páginas, `check-links.mjs` ok**.
+- `CHANGELOG.md` fica para o rascunho automático da release.
+
+### 6.3 Automação (mergeada em `develop`, HEAD `6f1f92c`)
+- **PR #686 (`9060fc0`)**: `.github/workflows/docs-auto-sync.yml` + `site/scripts/doc-sync.mjs` (segmentos por nota de origem, preserva tradução unchanged, english fallback com aviso localizado) e `.github/workflows/org-docs-auto-sync.yml` + `scripts/sync-org-docs.py` + `scripts/org-docs.json` (blocos `<!-- telvax:install:start/end -->` em `packages`, `registry`, `aws`, `learn`, `mlflow`, `ner`, `marian`).
+- **PR #692 (`cc3a520`)**: tradução local integrada via `scripts/local-translate.py`; `docs-auto-sync.yml` roda no runner self-hosted do Servidor.
+- **PR #693 (`6f1f92c`)**: workflows usam somente `PACKAGES_TOKEN` (sem fallback para `GITHUB_TOKEN`, que dava 403 `github-actions[bot]`); sem o secret rodam em `dryRun` limpo.
+- Dispatch de validação `51658893153`: **sucesso em 14 s** (`Sync translations` ✓, `dryRun: true`).
+
+### 6.4 Tradução local no Servidor (sem custo, sem login, sem serviço externo)
+- Ambiente: `/home/ubuntu/translate-env` (`ctranslate2 4.9.4`, `sentencepiece 0.2.3`); Node do site exige **>=22.23.4**, instalado em `~/.local/node22` (`v22.24.0`).
+- Modelos persistentes: `/home/ubuntu/.local/telvax-translate/nllb-600m` (NLLB-200 distilled 600M int8, 602 MB, CC-BY-NC-4.0) para `pt-br`/`es`; Ollama em `127.0.0.1:11435` com `qwen3:1.7b` Q4 (1,4 GB, Apache-2.0) para `zh-cn`, modelos em `/home/ubuntu/.ollama`. Cache por SHA-256 em `/home/ubuntu/.local/telvax-translate/cache/`.
+- Qualidade medida em 9–10 frases reais da doc: pt-BR/es ~90% com NLLB (~3,3 s/frase, ~1,05 GB RAM), preservando `~/.telvax/bin`, `[OK]`/`[WARN]`, `set`/`not set`, `tarballs`, `@endpoint`; zh-CN ~95% com Qwen3 1.7B (~40 s/frase) e termos corretos (`张量`, `校验码`, `管道操作符`). OPUS-MT int8 é rápido (~1 s/frase) mas **inutilizável em zh-CN** (`Tensor`→`电锯`, `arm64`→`臂甲64`).
+- `local-translate.py` protege code spans, flags, paths, extensões e identificadores com placeholders `ZTVXnZ`, aplica glossário, verifica equilíbrio de backticks e cai para inglês em caso de erro. Variáveis: `TELVAX_TRANSLATE_HOME`, `OLLAMA_HOST`, `LOCAL_TRANSLATE_PYTHON`.
+
+### 6.5 Runners self-hosted e benchmarks automáticos
+- `telvax-bench-arm64` (repo `telvax/telvax-benchmarks`, `/home/ubuntu/actions-runner`, v2.339.1, labels `self-hosted,linux,arm64,telvax-bench`, systemd `actions.runner.telvax-telvax-benchmarks.telvax-bench-arm64.service`): workflow `.github/workflows/benchmark.yml` (release/semanal/`workflow_dispatch`) roda 2 warm-up + 7 medidas e grava **somente** `results/aggregated/summary-arm64.json`, `summary-arm64.csv` e `arm64-meta.json` (não sobrescreve o `summary.json` x86-64). Dispatch `51653223410` **sucesso**, paridade exata nas 5 linguagens; commit `6859648`.
+- `telvax-server-translate` (repo `telvax/telvax`, `/home/ubuntu/actions-runner-docs`, v2.339.1, labels `self-hosted,linux,arm64,telvax-translate`, systemd `actions.runner.telvax-telvax.telvax-server-translate.service`): roda `docs-auto-sync.yml`. **Registrado no nível do repo, não da org** — registro de org ficou `queued` e não recebeu jobs.
+- Ollama: serviço `~/.config/systemd/user/ollama.service` instalado, mas o processo ativo é o `nohup` em `127.0.0.1:11435` (`systemctl --user is-active ollama.service` reporta `failed`; checar com `curl -fsS http://127.0.0.1:11435/api/version`).
+
+### 6.6 Números de referência (paridade exata verificada)
+- **x86-64 / RTX 5090 (`small`, Telvax `9657cf4`, mediana de 7)**: Rust `0,139 s / 42,1 MB`; Telvax `0,152 s / 66,0 MB / 54,6M linhas/s` (**1,12x Python**, RAM −74%, throughput 2,10x); Python `0,170 s / 253,8 MB`; Mojo `0,411 s / 347,3 MB`; Julia `8,232 s / 682,2 MB`. SHA features `6538b82d…`, predições `54081006…`; AUC `0,8304990945653332`, F1 `0,008733624454148471`, log loss `0,2612140617676764`.
+- **ARM64 (M4, commit `8e4cec4`)**: Rust `0,0369 s`, Python `0,0446 s`, Telvax `0,0469 s / 61,1 MB`, Mojo `0,297 s`, Julia `3,004 s` — nunca misturar com a tabela x86-64.
+- **ARM64 (Servidor, `9657cf4`, dispatch `51653223410`, sob carga concorrente)**: Python `0,245 s / 253,1 MB`, Telvax `0,170 s / 66,1 MB`, Rust `0,152 s / 42,0 MB`, Mojo `0,663 s`, Julia `9,784 s`; paridade `1e-06`.
+
+### 6.7 Pendências externas (não são código)
+1. **`PACKAGES_TOKEN`** em `telvax/telvax` (PAT com escrita nos repos da org). Sem ele: `docs-auto-sync`/`org-docs-auto-sync` ficam em `dryRun`, e `release.yml` não publica `gh-pages` em `telvax/packages` nem o tap Homebrew.
+2. **Opcional `PACKAGES_GPG_KEY`** (+ `PACKAGES_GPG_PASSPHRASE`) para assinar APT/DNF/Arch; sem ele canais são `trusted=yes` / `gpgcheck=0`.
+3. Próxima release publica `telvaxup-<target>` e pacotes `.deb`/`.rpm`/`.pkg.tar.zst`; promoção `develop → pre-release → main` segue o fluxo semanal (`promote.yml`, `release.yml`).
+4. Validação GPU real (RTX 5090 via Dockerfile) e `medium`/`large` ficam para hardware externo.

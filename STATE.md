@@ -57,7 +57,7 @@ Fonte: zip `~/Downloads/Telvax — Branding Visual Completo-project.zip` no Mac.
 ### Repos relacionados
 | Repo | Estado / papel |
 | --- | --- |
-| `telvax/telvax` | `origin/develop` ≈ `6f1f92c` (distribuição, docs/traduções e automação já mergeadas; ver §6). O worktree `~/telvax-perf`, branch `perf/beat-baselines`, **PR #695** é de outra sessão ativa — não mexer. |
+| `telvax/telvax` | `origin/develop` ≈ `e59ab81` (distribuição/docs/automação ver §6; stack LLM + CUDA real ver §7, PR #694 mergeado). O worktree `~/telvax-perf`, branch `perf/beat-baselines`, **PR #695** é de outra sessão ativa — não mexer. |
 | `telvax-site` | site estático+dinâmico descrito acima. |
 | `telvax/telvax-benchmarks` | `main` `c585777`; resultados reais em `~/telvax-benchmarks/results/aggregated/summary.json` (pipeline de fraude, 5 linguagens, commit Telvax `9657cf4`). |
 | `telvax/rfcs`, `docs-pt-br`, `docs-es`, `docs-zh-cn` | RFCs e traduções separadas. |
@@ -190,4 +190,51 @@ Validação: zero erros de console no navegador nas 6 páginas; mesmos controles
 1. **`PACKAGES_TOKEN`** em `telvax/telvax` (PAT com escrita nos repos da org). Sem ele: `docs-auto-sync`/`org-docs-auto-sync` ficam em `dryRun`, e `release.yml` não publica `gh-pages` em `telvax/packages` nem o tap Homebrew.
 2. **Opcional `PACKAGES_GPG_KEY`** (+ `PACKAGES_GPG_PASSPHRASE`) para assinar APT/DNF/Arch; sem ele canais são `trusted=yes` / `gpgcheck=0`.
 3. Próxima release publica `telvaxup-<target>` e pacotes `.deb`/`.rpm`/`.pkg.tar.zst`; promoção `develop → pre-release → main` segue o fluxo semanal (`promote.yml`, `release.yml`).
-4. Validação GPU real (RTX 5090 via Dockerfile) e `medium`/`large` ficam para hardware externo.
+4. Validação GPU real (RTX 5090 via Dockerfile) e `medium`/`large` ficam para hardware externo. **Atualização em §7:** a slice (b) CUDA foi validada na RTX 1000 Ada (Globo, Windows, driver 581.60); 3B real e RTX 5090 seguem pendentes.
+
+## 7. Capacidade LLM/3B, auditoria e correções (24/12, PR #694)
+
+### 7.1 Inventário no Servidor e acesso
+- `server login` (script `~/.local/bin/server`) **está quebrado** (HOST fixo `137.131.175.7`, instância OCI sem IP público). Usar **`ssh Servidor`** (`100.123.1.72`, Tailscale, `~/.oci/instance_ssh_key`) e **`ssh Globo`** (`100.72.48.114`, Windows 11 `wpa12pe0dhcx6n`, `~/.ssh/id_ed25519`, usuário `nathanma`).
+- Checkouts: `~/repos/telvax` (`main` `f97e7a37`, antigo), `~/telvax-src` (`develop`), `~/telvax-work-all` (worktree `fix/llm-and-perf`, já mergeado via PR #694), `~/telvax-gpu` (`feat/device-kernels`), `~/telvax-ml` (`work-610b`), `~/telvax-benchmarks`, `~/.tvpm/pkgs/{learn,marian,ner,mlflow,aws}-0.1.0`, `/tmp/tvx-fresh/bin/telvax` (`1.0.1`).
+- Servidor: ARM Neoverse-N1, 2 vCPU, 11 GiB, sem GPU física (`/dev/dri` virtio-pci + lavapipe). Globo: **RTX 1000 Ada Laptop, 6 GB GDDR6, `sm_89`, driver 581.60, CUDA 13.0**, PyTorch `2.14.1+cu130` em `~/telvax-work/.venv-gpu` (contém `cublasLt64_13.dll`).
+- **Atenção de disco:** `/` chegou a 100% com builds concorrentes; `rust-lld` falha com bus error quando livre < ~500 MB. Antes de builds grandes, checar `df -h /home/ubuntu` e limpar somente artefatos próprios (`~/telvax-work-all/target/debug/incremental`, worktrees já mergeados, `/tmp/telvax-*` de testes).
+
+### 7.2 Auditoria inicial (22/12) → estado atual
+- Auditoria completa em `~/telvax-llm-roadmap/` (`publish.py`, `published.json`, `umbrella.md`, `issue-*.md`, `open_fix_issues.py`, `fix-*.md`, `tiny_lora_bench.py`, logs de validação). Relatório final entregue no chat com 12 seções.
+- Abrimos **6 RFCs** em `telvax/rfcs` (#48, #49, #51, #52, #53, #54) e **12 issues** em `telvax/telvax` (#619–#630). Todos foram implementados e fechados em 22–23/12 (PRs #644–#662); issue guarda-chuva #630 fechada como "CPU tiny-model acceptance complete; real 3B validation deferred to GPU hardware".
+- RFC status/Implementation links sincronizados no **PR `telvax/rfcs#57`** (mergeado em `main`).
+
+### 7.3 Reauditoria (24/12) e issues #687–#690 — PR #694 (mergeado, `e59ab81`)
+| Issue | Causa raiz real | Correção mergeada |
+|---|---|---|
+| **#687** CUDA real | Driver 581.60 rejeita `CU_JIT_TARGET` e corrompe heap do Windows com buffer de log de JIT; `ModuleCache::function` descarregava o `CUmodule` recém-carregado ao pedir um 2º kernel → `CUDA_ERROR_INVALID_HANDLE`; `transpose_2d_f32` em `ptx.rs`/`kernels.sm_80.ptx` tinha operandos `rows`/`cols` trocados (gradiente `-0.0545` vs `-0.07`) | `cuModuleLoadData` sem opções, PTX `CString` retido no `CachedModule`, reuso do módulo para todos os kernels, ordem de operandos do transpose corrigida; stand-ins e asserções de log ajustados |
+| **#688** `Weak<Tape>` | `559e783` trocou `Scope::Tape(Arc<Tape>)` por `Weak<Tape>` sem quebrar o ciclo `Tape.state: Arc<AutogradState>` → tape morria antes do teste de checkpointing | `Tape.state` e `DeviceTape.state` passaram a `Weak<AutogradState>`; `Scope::Tape/Local` voltaram a `Arc<Tape>` |
+| **#689** `OptV2` × checkpoint | `std_impl.rs:902` despacha `std::optim::*` para `optim_v2` (`Native::OptV2`), mas `checkpoint::want_opt` só aceitava `Native::Opt`; `loss_scale` dividia em v2 e multiplicava em `optim.rs` | `Optimizer::to_adamw()` + `Schedule::to_cosine()`, `loss_scale` unificado (divide), `--resume <checkpoint-dir>` no `telvax finetune` + `LoRAModel::load_adapter_tensors` + novo teste de resume |
+| **#690** docs | synopsis do CLI, `caps.rs`, números obsoletos em `status.md`, RFCs sem status `implemented` | `docs/reference/cli.md` sincronizado, `caps.rs` mapeando `std::lora`/`std::data`/`std::checkpoint`, `status.md` com `0,152 s / 66,0 MB`, RFC PR #57 |
+
+### 7.4 Validação final (todas as suítes passando)
+- Runtime: **49 passed, 0 failed, 1 ignored** em 9 binários (`checkpoint_eval` 4/4, `autograd` 7/7, `optim` 6/6, `lora_qlora_sft` 6/6, `transformer` 5/5, `safetensors_hf` 4/4, `nn` 5/5, `half_dtypes` 5/5, `tensor_ops` 7/7); lib `checkpoint_reduces_retained_activations_with_bit_parity` ok (14→9 nós, 3688→2408 bytes).
+- CLI: `cli_reference` 2/2, `llm_cpu` 2/2, `tools` 33/33. LLVM/PTX: `telvax_accel --features llvm` 7/7 (inclui `embedded_runtime_ptx_matches_emitted_kernels`).
+- CUDA stand-ins (Linux): **9/9**. **GPU real na Globo (RTX 1000 Ada, driver 581.60, CUDA 13.0, cuBLASLt 13 via PyTorch): `cuda_device_autograd` 4/4** (5 repetições consecutivas do teste de autograd/AdamW); Paridade degradiente e AdamW vs CPU, DLPack pointer-equal, DtoD sem host round trip, zero corrupção/AV.
+- `telvax doctor --features cuda` na Globo: driver `yes`, `cuBLASLt: yes (...cublasLt64_13.dll)`, `CUDA matmul mode: ptx`.
+
+### 7.5 Performance medida vs Python (mesma máquina, 2 vCPU ARM)
+| Carga | Python | Telvax | Resultado |
+|---|---:|---:|---|
+| Fraud pipeline small (mediana 7) | 0,1698 s | **0,1522 s** | **1,12× mais rápido**; inferência 54,6M vs 25,9M rows/s (2,10×), RSS 66,0 vs 253,8 MB |
+| LoRA SFT tiny Qwen2 (20 passos, r=4, batch 2, CPU) | 1,2636 s (63,18 ms/passo, PyTorch CPU) | **0,2579 s (12,89 ms/passo)** | **4,90× mais rápido**, loss final equivalente (3,857 vs 3,852) |
+
+Script da referência Python: `~/telvax-llm-roadmap/tiny_lora_bench.py` (safetensors lido via `struct`+`json`, tokenizer BPE mínimo, LoRA manual nos 7 projections, AdamW 20 passos). Comando Telvax: `telvax finetune --base ~/tvx-debug-bf16 --data ~/tvx-debug-bf16/train.jsonl --lora r=4,alpha=8,dropout=0.0 --batch-size 2 --grad-accum 1 --max-seq-len 16 --epochs 20 --lr 0.01 --out ...`.
+
+### 7.6 O que ainda NÃO está feito (não inventar)
+- **Nenhum modelo 3B real foi baixado nem treinado**: `benchmarks/llm-3b/results/` só tem `.gitkeep`; `manifest.json` = `specification-only-no-3b-results`; `run.sh` exige `nvidia-smi ≥ 24576 MiB`. Requer GPU ≥24 GB (RTX 3090/4090/A100/RTX 5090). A RTX 1000 Ada (6 GB) serve para validação funcional de kernels/PTX/autograd, não para 3B.
+- Lowering nativo MLIR/LLVM de `std.autograd`, `std.optim`, `std.transformer` e de `f16`/`bf16` (interpreter-only); GEMM CPU sem NEON/AVX2; `generate` sem `KVCache` por padrão; `attention_mask` com semântica própria; `tiktoken` e chat templates ausentes; `tokenizer.model` protobuf não carrega no `generate`; `std.transformer.forward` não grava nós `std.autograd` (backward do LoRA é analítico separado, `f32`).
+- #681 100k, #682 describe 1M e #684 ONNX seguem em aberto (ver §3; PR #695 de outra sessão).
+
+### 7.7 Referências rápidas
+- PRs: `telvax/telvax#694` (mergeado), `#691` (fechado/substituído), `#695` (outra sessão, perf); `telvax/rfcs#57` (mergeado).
+- Issues abertas nesta frente: **nenhuma** (#619–#630 e #687–#690 todas `CLOSED COMPLETED`).
+- Worktree usado: `~/telvax-work-all` (`fix/llm-and-perf`, HEAD limpo; branch já integrada em `develop`). Scripts/patches em `~/patch_688.py`, `~/patch_689*.py`, `~/patch_690.py`, `~/patch_status_final.py`, `~/patch_rfcs.py`.
+- Na Globo: `~/globo_verify_e8b.ps1`, `~/globo_all4.ps1`, `~/globo_once.ps1`, `~/globo_stability.py`, `~/globo_kernel_probe*.py`, `~/globo_grad_probe.py`, logs em `~/telvax-work/*.log`.
+

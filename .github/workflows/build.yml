@@ -1,0 +1,33 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build static site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run build
+      - name: Smoke test
+        run: npm test
+      - name: Trigger publication on telvax.github.io
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.PAGES_TOKEN != ''
+        env:
+          PAGES_TOKEN: ${{ secrets.PAGES_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+        run: gh api repos/telvax/telvax.github.io/dispatches -f event_type=telvax-site-published

@@ -39,7 +39,16 @@ Fonte: zip `~/Downloads/Telvax — Branding Visual Completo-project.zip` no Mac.
 
 ## 2. Sites e repositórios
 
-### Site público (VPS / Tailscale Funnel)
+### Unificação (29/12/2026)
+- **URL pública canônica:** https://telvax.github.io/ (raiz da org, repo `telvax/telvax.github.io`),
+  build estático gerado a partir deste `telvax/telvax-site` (`npm run build` → `_site/`).
+- `telvax.github.io/telvax/` (Astro/Starlight) e `telvax.github.io/website/` viram redirect para a raiz;
+  a documentação passa a viver em `/docs/`, `/docs/pt-br/`, `/docs/es/`, `/docs/zh-cn/`, renderizada do
+  Markdown de `telvax/telvax` e dos repos de tradução. `/api/status.json` etc. são snapshots de build.
+- O processo dinâmico em VPS/Tailscale Funnel descrito abaixo continua disponível para desenvolvimento
+  local (`node server.mjs`), mas não é mais a hospedagem pública.
+
+### Site público (VPS / Tailscale Funnel) — histórico
 - **URL pública:** https://instance-20260824-0846.tail8cdf27.ts.net/
 - **Repo:** `telvax/telvax-site` (commit atual `341637ab`, branch `main`)
 - **Código em execução no Servidor:** `~/telvax-site-src`

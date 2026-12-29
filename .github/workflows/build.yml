@@ -25,9 +25,16 @@ jobs:
         run: npm run build
       - name: Smoke test
         run: npm test
+      - id: org-token
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: telvax/workflows/.github/actions/app-token@main
+        with:
+          app-id: ${{ secrets.TELVAX_APP_ID }}
+          private-key: ${{ secrets.TELVAX_APP_PRIVATE_KEY }}
+          fallback-token: ${{ secrets.PAGES_TOKEN }}
+          repositories: telvax.github.io
       - name: Trigger publication on telvax.github.io
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.PAGES_TOKEN != ''
+        if: steps.org-token.outputs.token != ''
         env:
-          PAGES_TOKEN: ${{ secrets.PAGES_TOKEN }}
-          GH_TOKEN: ${{ secrets.PAGES_TOKEN }}
+          GH_TOKEN: ${{ steps.org-token.outputs.token }}
         run: gh api repos/telvax/telvax.github.io/dispatches -f event_type=telvax-site-published

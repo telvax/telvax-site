@@ -13,6 +13,11 @@ const OUT = process.argv.includes("--out")
   ? path.resolve(process.argv[process.argv.indexOf("--out") + 1])
   : path.join(ROOT, "_site");
 const TOKEN = process.env.GITHUB_TOKEN || process.env.PACKAGES_TOKEN || "";
+// Optional per-repo ref overrides, used by translation PR checks to build the site against
+// the exact commit under review: {"telvax/docs-pt-br": "<sha>"}.
+const DOC_REFS = (() => {
+  try { return JSON.parse(process.env.TELVAX_DOCS_REFS || "{}"); } catch { return {}; }
+})();
 
 async function write(rel, content) {
   const dest = path.join(OUT, rel);
@@ -73,13 +78,13 @@ async function ghJson(p) {
 }
 
 async function fetchRepoDocs(repo, isLocale = false) {
-  const ref = "main";
-  const tree = await ghJson(`/repos/${repo}/git/trees/${ref}?recursive=1`);
+  const ref = DOC_REFS[repo] || "main";
+  const tree = await ghJson(`/repos/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
   const mdPaths = (tree.tree || [])
     .filter((e) => e.type === "blob" && /\.(md|mdx)$/.test(e.path) && (e.path.startsWith("docs/") || (!isLocale && ROOT_EXTRA[e.path])))
     .map((e) => e.path);
   const texts = await Promise.all(mdPaths.map(async (p) => {
-    const r = await fetch(`https://raw.githubusercontent.com/${repo}/${ref}/${p}`);
+    const r = await fetch(`https://raw.githubusercontent.com/${repo}/${encodeURIComponent(ref)}/${p}`);
     return [p, r.ok ? await r.text() : null];
   }));
   return normalizeSources(Object.fromEntries(texts.filter(([, t]) => t != null)), repo, isLocale);
@@ -187,7 +192,7 @@ async function main() {
   await walk("");
   await write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allHtml.map((u) => `  <url><loc>${SITE_URL.replace(/\/$/, "")}${escapeHtml(u)}</loc></url>`).join("\n")}\n</urlset>\n`);
   await write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`);
-  await write("build-manifest.json", JSON.stringify({ builtAt: updatedAt, siteUrl: SITE_URL, landingPages: Object.keys(ROUTES).length, docsPages: docsCount, htmlPages: allHtml.length, releases: (snapshot.releases || []).length, elapsedMs: Date.now() - started }, null, 2));
+  await write("build-manifest.json", JSON.stringify({ builtAt: updatedAt, siteUrl: SITE_URL, landingPages: Object.keys(ROUTES).length, docsPages: docsCount, htmlPages: allHtml.length, releases: (snapshot.releases || []).length, docsRefs: DOC_REFS, elapsedMs: Date.now() - started }, null, 2));
 
   console.log(`[build] ${allHtml.length} pages (${docsCount} docs) -> ${OUT}`);
 }
